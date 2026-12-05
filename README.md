@@ -43,7 +43,7 @@ API 키는 서버에서만 쓰고 브라우저로 보내지 않습니다.
 - Frontiers in Education (2026, 미국 공대 2학년 110명·24팀): 팀 프로젝트의 문제로 "일정·회의 조율"을 언급한 팀이 최대 17/24팀(70.8%). https://www.frontiersin.org/journals/education/articles/10.3389/feduc.2026.1880284/full
 - Reclaim.ai Smart Meetings Report (2024, 직장인 1,300명 이상, 일정 도구 회사 자체 조사): 회의 조율·재조정에 주당 평균 3.0시간, 서로 되는 시간이 없어 주당 4.2건 재조정. https://reclaim.ai/blog/smart-meetings-report
 
-자연어로 가능 시간을 받는 도구는 이미 있습니다(ScheduLegend, OkDates 등). 2026-12-05에 ScheduLegend에 "화요일 오후 빼고 다 돼"를 넣어 보니 화요일 오후가 빠지지 않고 모든 칸이 '가능'으로 칠해졌습니다. 한줄회의는 한국어 문장을 해석하고, 겹치는 시간 계산을 AI에 맡기지 않습니다.
+자연어로 가능 시간을 받는 도구는 이미 있습니다(ScheduLegend, OkDates 등). 2026-12-05에 ScheduLegend에 "화요일 오후 빼고 다 돼"를 넣어 보니 화요일 오후가 빠지지 않고 모든 칸이 '가능'으로 칠해졌습니다. OkDates는 같은 문장에서 화요일 오후를 제대로 뺐지만, 결과가 특정 날짜 기준이고 밤 0~9시도 '가능'에 들어갔습니다. 한줄회의는 한국어 문장을 해석하고, 겹치는 시간 계산을 AI에 맡기지 않습니다.
 
 ## 측정
 
