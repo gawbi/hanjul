@@ -119,13 +119,14 @@
       `parse` 가 `ValueError` 면 `문장을 이해하지 못했어요. 요일과 시간대를 넣어 다시 써 주세요` (400), 네트워크·API 오류면 `AI 해석에 실패했어요. 잠시 뒤 다시 시도해 주세요` (502). 어떤 경우에도 서버는 죽지 않고, 이미 저장된 사람은 그대로 남는다. 오류 문구는 `role="alert"`.
       `GET /demo` → 새 방을 만들고 예시 3명(문장과 `to_slots` 로 미리 계산한 칸, Gemini 호출 없음)을 넣은 뒤 그 방으로 302:
       서연 "화요일 오후 빼고 다 돼", 준호 "평일 저녁만 되는데 수요일은 안 돼", 하늘 "월요일이랑 목요일은 하루 종일 가능".
+      방 페이지 폼 위에 `<a href="/demo">예시 모임으로 체험하기</a>` 를 둔다(심사 로봇 1단계).
       **Done when:** this prints `OK`:
       ```
       PORT=8765 python3 server.py & P=$!; sleep 1
       E=$(curl -s -w "%{http_code}" -d room=t2 --data-urlencode "name=" --data-urlencode "sentence=" localhost:8765/add)
       U=$(curl -s -w "%{http_code}" -d room=t2 --data-urlencode "name=가" --data-urlencode "sentence=오늘 점심 뭐 먹지" localhost:8765/add)
       D=$(curl -sL localhost:8765/demo); A=$(curl -s -o /dev/null -w "%{http_code}" localhost:8765/); kill $P
-      echo "$E" | grep -q "모두 입력" && echo "$E" | grep -q "400$" && echo "$U" | grep -q "이해하지 못했어요" && echo "$D" | grep -q "모두 되는 시간 (3명)" && echo "$D" | grep -q "월 18:00~22:00" && echo "$D" | grep -q "목 18:00~22:00" && [ "$(echo "$D" | grep -oE '<(a|button|input)[ >]' | wc -l)" -le 10 ] && [ "$A" = 302 ] && echo OK
+      echo "$E" | grep -q "모두 입력" && echo "$E" | grep -q "400$" && echo "$U" | grep -q "이해하지 못했어요" && echo "$D" | grep -q "모두 되는 시간 (3명)" && echo "$D" | grep -q "월 18:00~22:00" && echo "$D" | grep -q "목 18:00~22:00" && [ "$(echo "$D" | grep -oE '<(a|button|input)[ >]' | wc -l)" -le 10 ] && [ "$A" = 302 ] && echo "$D" | grep -q 'href="/demo"' && echo OK
       ```
 - [ ] 7. Write `README.md` with how to run the project and a short feature description: 맨 위에 대상 사용자 한 줄, 실행 방법(`.env` 만들기 → `python3 server.py` → 브라우저에서 `http://localhost:8000/demo`),
       구조("AI 는 문장 해석만, 겹치는 시간 계산은 `overlap.py`"), Problem 의 근거 통계와 출처, 한계(1시간 단위·09~22시·주 단위, 방 데이터는 메모리에만 있음, 로그인 없음).

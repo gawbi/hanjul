@@ -1,0 +1,78 @@
+"""한국어 문장 하나 → 가능한 칸 set. 해석만 Gemini 가 하고 계산은 overlap.to_slots 가 한다."""
+import json
+import os
+import sys
+import urllib.request
+from pathlib import Path
+
+from overlap import to_slots
+
+# 예시 문장은 PRD 완료 기준의 문장과 일부러 다르게 둔다(테스트 문장을 외워서 통과하지 않도록).
+PROMPT = """너는 한국어 문장에서 한 주의 가능한 시간을 뽑아 JSON 하나만 출력한다.
+형식: {"understood": true 또는 false, "free": [구간...], "busy": [구간...]}
+구간: {"days": ["월","화","수","목","금","토","일" 중 고른 목록], "start": 정수, "end": 정수}
+- start, end 는 9~22 사이의 정수 시각이고 start < end 이다. end 시각 자체는 포함하지 않는다.
+- free: "~만 돼", "~ 가능"처럼 가능한 시간을 한정할 때만 쓴다. "다 돼", "~ 빼고 다 돼"처럼 한정하지 않으면 빈 목록.
+- busy: "~ 빼고", "~는 안 돼", "~ 수업 있어"처럼 안 되는 시간.
+- 시간 말: 오전 9~12, 점심 12~13, 오후 12~18, 저녁 18~22, 밤 20~22, 하루 종일 9~22, 평일 월~금, 주말 토·일.
+- "저녁 7시 이후"처럼 숫자 시각은 24시간제로 바꾼다(저녁 7시 = 19). 9시 전이나 22시 후는 9와 22로 자른다.
+- 가능한 시간과 관련 없는 문장이면 {"understood": false, "free": [], "busy": []}.
+예시:
+"목요일 오전 빼고 다 가능" → {"understood": true, "free": [], "busy": [{"days": ["목"], "start": 9, "end": 12}]}
+"주말만 되는데 일요일 저녁은 안 돼" → {"understood": true, "free": [{"days": ["토","일"], "start": 9, "end": 22}], "busy": [{"days": ["일"], "start": 18, "end": 22}]}
+"과제 언제까지야?" → {"understood": false, "free": [], "busy": []}
+문장: """
+
+
+def _env(name, default=None):
+    """환경 변수를 먼저 보고, 없으면 같은 폴더의 .env 에서 읽는다."""
+    if os.environ.get(name):
+        return os.environ[name]
+    env = Path(__file__).with_name(".env")
+    if env.exists():
+        for line in env.read_text(encoding="utf-8").splitlines():
+            key, _, value = line.partition("=")
+            if key.strip() == name and value.strip():
+                return value.strip()
+    return default
+
+
+def _ask(sentence):
+    """Gemini REST 호출. 키가 없거나 네트워크·API 오류면 ValueError 가 아닌 예외를 그대로 올린다."""
+    key = _env("GEMINI_API_KEY")
+    if not key:
+        raise RuntimeError("GEMINI_API_KEY 가 없습니다 (.env 또는 환경 변수)")
+    model = _env("GEMINI_MODEL", "gemini-2.5-flash")
+    body = {
+        "contents": [{"parts": [{"text": PROMPT + sentence}]}],
+        "generationConfig": {"responseMimeType": "application/json", "temperature": 0},
+    }
+    req = urllib.request.Request(
+        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+        data=json.dumps(body).encode(),
+        headers={"Content-Type": "application/json", "x-goog-api-key": key},
+    )
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return json.load(r)
+
+
+def parse(sentence):
+    """문장 → 칸 set. 문장을 이해하지 못했거나 응답 형식이 틀리면 ValueError."""
+    data = _ask(sentence)
+    try:
+        r = json.loads(data["candidates"][0]["content"]["parts"][0]["text"])
+        if r.get("understood") is not True:
+            raise ValueError("가능한 시간과 관련 없는 문장입니다")
+        return to_slots(r.get("free") or [], r.get("busy") or [])
+    except (KeyError, IndexError, TypeError, AttributeError) as e:
+        raise ValueError(f"응답 형식이 맞지 않습니다: {e!r}") from e
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit('사용법: python3 parse.py "화요일 오후 빼고 다 돼"')
+    try:
+        print(json.dumps(sorted(parse(sys.argv[1])), ensure_ascii=False))
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        sys.exit(1)
