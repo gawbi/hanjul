@@ -46,10 +46,11 @@ def _env(name, default=None):
 
 
 # 앞 모델이 없거나(404) 한도 초과(429)·과부하(5xx)·시간 초과면 차례로 시도할 모델.
-# 무료 한도는 모델마다 따로 세므로, 한 모델이 429 여도 다음 모델은 될 수 있다.
-MODELS = ("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-2.0-flash")
+# 무료 한도는 모델마다 따로 센다(2026-12 기준 일일 20회). 2.x 모델은 새 사용자에게 404 라 뺐다.
+MODELS = ("gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.5-flash")
 DEADLINE = 25  # 한 번 해석에 쓰는 최대 초. 넘기면 남은 모델은 건너뛰고 실패로 돌려준다
 last_error = ""  # 마지막 Gemini 오류 설명(키 값은 담지 않음). 서버의 /health 와 로그에서 보여 준다
+_resting = {}  # 모델 → 이 시각(time.time)까지 부르지 않음. 429 는 Gemini 가 알려 준 시간만큼, 404 는 1시간
 
 
 def _post(req, timeout):
@@ -65,21 +66,25 @@ def _retryable(e):
 
 
 def _describe(e):
-    """오류를 한 줄로. 429 면 어떤 한도(분당·일일)에 걸렸는지 Gemini 가 준 값을 붙인다."""
+    """오류를 (한 줄 설명, 다시 불러도 되는 때까지 초 또는 None) 으로. 429 면 걸린 한도 이름을 붙인다."""
     if not isinstance(e, urllib.error.HTTPError):
-        return type(e).__name__
+        return type(e).__name__, None
     try:
         err = json.loads(e.read())["error"]
     except Exception:
-        return f"HTTP {e.code}"
-    bits = []
+        return f"HTTP {e.code}", None
+    bits, delay = [], None
     for d in err.get("details") or []:
         for v in d.get("violations") or []:
             if v.get("quotaId"):
                 bits.append(f"{v['quotaId']} 한도 {v.get('quotaValue', '?')}")
         if d.get("retryDelay"):
             bits.append(f"{d['retryDelay']} 뒤 재시도 가능")
-    return f"HTTP {e.code} " + ("; ".join(bits) if bits else str(err.get("message", ""))[:200])
+            try:
+                delay = float(str(d["retryDelay"]).rstrip("s"))
+            except ValueError:
+                pass
+    return f"HTTP {e.code} " + ("; ".join(bits) if bits else str(err.get("message", ""))[:200]), delay
 
 
 def _ask(sentence):
@@ -91,20 +96,21 @@ def _ask(sentence):
         raise RuntimeError("GEMINI_API_KEY 가 없습니다 (.env 또는 환경 변수)")
     first = _env("GEMINI_MODEL")
     models = ([first] if first else []) + [m for m in MODELS if m != first]
+    now = time.time()
+    ready = [m for m in models if _resting.get(m, 0) <= now]
+    if not ready:
+        # 모두 한도 초과 중: 부르지 않고 바로 실패(지난 오류 설명은 그대로 둔다)
+        raise RuntimeError("모든 모델이 한도 초과 또는 사용 불가 상태입니다")
     start = time.monotonic()
     errors = []
-    for model in models:
+    for model in ready:
         left = DEADLINE - (time.monotonic() - start)
         if errors and left < 3:
             break
-        config = {"responseMimeType": "application/json", "temperature": 0}
-        if model.startswith("gemini-2.5-flash") and "lite" not in model:
-            # 2.5 Flash 는 기본으로 '생각'을 해서 느리다. 이 해석에는 필요 없어 끈다(시간 초과 줄이기)
-            config["thinkingConfig"] = {"thinkingBudget": 0}
         req = urllib.request.Request(
             f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
             data=json.dumps({"contents": [{"parts": [{"text": PROMPT + sentence}]}],
-                             "generationConfig": config}).encode(),
+                             "generationConfig": {"responseMimeType": "application/json", "temperature": 0}}).encode(),
             headers={"Content-Type": "application/json", "x-goog-api-key": key},
         )
         try:
@@ -112,8 +118,13 @@ def _ask(sentence):
             last_error = ""
             return data
         except Exception as e:
-            errors.append(f"{model}: {_describe(e)}")
+            text, delay = _describe(e)
+            errors.append(f"{model}: {text}")
             last_error = " / ".join(errors)
+            if isinstance(e, urllib.error.HTTPError) and e.code == 429 and delay:
+                _resting[model] = time.time() + min(delay, 86400)
+            elif isinstance(e, urllib.error.HTTPError) and e.code == 404:
+                _resting[model] = time.time() + 3600
             if not _retryable(e):
                 raise
             failure = e

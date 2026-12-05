@@ -48,26 +48,35 @@ with mock.patch("time.sleep"):
     # 시간 초과도 다음 모델로
     with mock.patch("urllib.request.urlopen", side_effect=[TimeoutError("read"), ok()]) as m:
         assert parse.parse("문장F") and m.call_count == 2
-    # 생각 끄기는 2.5 Flash 에만 보낸다(다른 모델은 이 설정을 모르거나 거절할 수 있음)
-    sent = []
-
-    def record(req, **_k):
-        sent.append((req.full_url, json.loads(req.data)["generationConfig"]))
-        raise http(503)
-    with mock.patch("urllib.request.urlopen", side_effect=record):
-        try:
-            parse.parse("문장G")
-        except urllib.error.HTTPError:
-            pass
-    for url, config in sent:
-        assert ("thinkingConfig" in config) == ("/gemini-2.5-flash:" in url), url
     # 429 응답 본문의 한도 이름·재시도 시간을 last_error 에 남긴다
     body = json.dumps({"error": {"code": 429, "message": "quota", "details": [
         {"@type": "type.googleapis.com/google.rpc.QuotaFailure",
          "violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier", "quotaValue": "20"}]},
         {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "37s"}]}}).encode()
     e429 = urllib.error.HTTPError("u", 429, "x", {}, io.BytesIO(body))
-    assert parse._describe(e429) == "HTTP 429 GenerateRequestsPerDayPerProjectPerModel-FreeTier 한도 20; 37s 뒤 재시도 가능"
+    assert parse._describe(e429) == ("HTTP 429 GenerateRequestsPerDayPerProjectPerModel-FreeTier 한도 20; 37s 뒤 재시도 가능", 37.0)
+    # 일일 한도에 걸린 모델은 알려 준 시간 동안 건너뛴다(부르지 않음)
+    parse._resting.clear()
+    first = parse.MODELS[0]
+    e429 = urllib.error.HTTPError("u", 429, "x", {}, io.BytesIO(body))
+    with mock.patch("urllib.request.urlopen", side_effect=[e429, ok()]) as m:
+        assert parse.parse("문장H") and m.call_count == 2
+    urls = []
+
+    def ok_record(req, **_k):
+        urls.append(req.full_url)
+        return ok()
+    with mock.patch("urllib.request.urlopen", side_effect=ok_record):
+        assert parse.parse("문장I") and f"/{first}:" not in urls[0]
+    # 모든 모델이 쉬는 중이면 부르지 않고 바로 실패
+    parse._resting.update({m: 9e18 for m in parse.MODELS})
+    with mock.patch("urllib.request.urlopen") as m:
+        try:
+            parse.parse("문장J")
+            raise AssertionError("모두 쉬는 중인데 예외가 안 남")
+        except RuntimeError:
+            assert m.call_count == 0
+    parse._resting.clear()
     with mock.patch("urllib.request.urlopen", side_effect=ok) as m:
         assert parse.parse("문장C") and m.call_count == 1
     # 모델이 없으면(404) 다음 모델로 넘어간다
