@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한줄회의 — 발표자료</title>
+<style>
+  html { scroll-snap-type: y mandatory; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: #1f2328; background: #f6f7f9; }
+  section { scroll-snap-align: start; min-height: 100vh; box-sizing: border-box; padding: 7vh 8vw; display: flex; flex-direction: column; justify-content: center; background: #fff; border-bottom: 1px solid #e3e5e8; }
+  .no { color: #8a8f98; font-size: 14px; letter-spacing: .08em; }
+  h1 { font-size: clamp(40px, 7vw, 76px); margin: 0 0 12px; }
+  h2 { font-size: clamp(28px, 4vw, 44px); margin: 6px 0 24px; }
+  p, li, td, th { font-size: clamp(17px, 1.9vw, 23px); line-height: 1.55; }
+  ul, ol { padding-left: 1.2em; margin: 0; } li { margin-bottom: 10px; }
+  .lead { font-size: clamp(20px, 2.6vw, 30px); color: #3a3f47; }
+  .quote { display: inline-block; background: #eef4ff; border-radius: 10px; padding: 14px 20px; margin: 16px 0; font-size: clamp(20px, 2.4vw, 28px); }
+  .arrow { color: #1a73e8; font-weight: 700; }
+  .src { color: #6b7079; font-size: .8em; }
+  table { border-collapse: collapse; width: 100%; max-width: 1100px; }
+  th, td { text-align: left; border-bottom: 1px solid #e3e5e8; padding: 10px 12px; vertical-align: top; }
+  th { color: #555; font-weight: 600; }
+  .flow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0 24px; }
+  .box { border: 2px solid #c9d7f2; border-radius: 10px; padding: 10px 14px; font-size: clamp(16px, 1.7vw, 21px); background: #fafcff; }
+  .box.ai { border-color: #f2c94c; background: #fffbea; }
+  .box.code { border-color: #6fcf97; background: #f0fbf4; }
+  .todo { background: #fff1a8; border-radius: 4px; padding: 0 4px; }
+  .big { font-size: clamp(22px, 2.8vw, 34px); font-weight: 700; }
+</style>
+</head>
+<body>
+
+<section>
+  <div class="no">한줄회의 · 2026 DevFest AFK</div>
+  <h1>한줄회의</h1>
+  <p class="lead">가능한 시간을 문장 하나로 쓰면, 모두 되는 시간이 나옵니다.</p>
+  <div class="quote">“화요일 오후 빼고 다 돼” <span class="arrow">→</span> 월 18:00~22:00 · 목 18:00~22:00 <b>(4명 모두 가능)</b></div>
+  <p>써 보기: <span class="todo">[TODO: 배포 주소]</span>/demo · 가입 없음 · 설치 없음</p>
+</section>
+
+<section>
+  <div class="no">1 · 문제</div>
+  <h2>팀플은 시간 맞추기부터 막힙니다</h2>
+  <ul>
+    <li>대학생 225명 중 <b>28%</b>가 팀플의 어려움으로 “모임 시간 정하기”를 꼽았습니다 (고학년은 33%).<br><span class="src">대학내일20대연구소, 2012, 수도권 4년제 대학생</span></li>
+    <li>직장인 1,241명 중 <b>89%</b>가 회의 일정을 잡는 데 주당 최대 4시간을 쓴다고 답했습니다.<br><span class="src">Calendly State of Scheduling, 2023, 미국·영국 직장인 (일정 도구 회사의 의뢰 조사)</span></li>
+    <li>오늘 이 행사장에서: <span class="todo">[TODO: 팀 밖 참가자 N명 중 x%가 “모임 시간 정하기”를 꼽음]</span><br><span class="src">2012년 조사와 같은 문항으로 대회 당일 직접 설문</span></li>
+  </ul>
+</section>
+
+<section>
+  <div class="no">2 · 지금 방법</div>
+  <h2>지금 쓰는 방법의 빈틈</h2>
+  <table>
+    <tr><th>지금 방법</th><th>못 하는 지점</th></tr>
+    <tr><td>when2meet</td><td>칸을 하나씩 드래그해 채워야 합니다. 휴대폰에서는 드래그할 때 화면이 같이 스크롤됩니다</td></tr>
+    <tr><td>카톡 일정 투표</td><td>주최자가 후보 시간을 먼저 골라야 하고, 후보 밖의 시간은 찾지 못합니다</td></tr>
+    <tr><td>단톡방에 각자 답장</td><td>조장이 답장을 모두 읽고 겹치는 시간을 머리로 계산합니다</td></tr>
+    <tr><td>ChatGPT에 직접 묻기</td><td>모두의 답을 한 사람이 모아 붙여넣어야 하고, 겹치는 시간 계산을 LLM이 해서 틀려도 알아채기 어렵습니다</td></tr>
+    <tr><td>자연어 입력 일정 도구<br><span class="src">ScheduLegend, OkDates 등</span></td><td><span class="todo">[TODO: 한국어 문장을 직접 넣어 본 결과]</span></td></tr>
+  </table>
+</section>
+
+<section>
+  <div class="no">3 · 작동 방식</div>
+  <h2>AI는 해석만, 계산은 코드가</h2>
+  <div class="flow">
+    <div class="box">이름 + 문장 한 줄</div><span class="arrow">→</span>
+    <div class="box ai">Gemini: 문장 → 요일·시간 구간</div><span class="arrow">→</span>
+    <div class="box code">코드: 범위 검사 · 겹치는 시간 계산</div><span class="arrow">→</span>
+    <div class="box">모두 되는 시간 + 시간표</div>
+  </div>
+  <ul>
+    <li>Gemini가 돌려준 요일과 시간은 그대로 믿지 않고, 범위를 코드로 검사합니다.</li>
+    <li>겹치는 시간 계산은 일반 코드가 해서, 같은 입력이면 항상 같은 결과가 나옵니다.</li>
+    <li>모두 되는 시간이 없으면 가장 많은 사람이 되는 시간(n/N명)을 보여 줍니다.</li>
+  </ul>
+</section>
+
+<section>
+  <div class="no">4 · 데모</div>
+  <h2>세 번 누르면 끝납니다</h2>
+  <ol>
+    <li><b>예시 모임으로 체험하기</b>를 누르면 팀원 3명이 이미 입력한 모임이 열립니다.</li>
+    <li>이름 “민준”, 문장 “화요일 오후 빼고 다 돼”를 쓰고 <b>추가</b> <span class="arrow">→</span> 모두 되는 시간 (4명): 월 18:00~22:00, 목 18:00~22:00</li>
+    <li>같은 이름으로 “월요일은 안 돼”를 쓰고 <b>추가</b> <span class="arrow">→</span> 민준의 해석이 바뀌고 모두 되는 시간이 목 18:00~22:00으로 줄어듭니다.</li>
+  </ol>
+</section>
+
+<section>
+  <div class="no">5 · 개선 효과</div>
+  <h2>오늘 직접 쟀습니다</h2>
+  <p class="src">방법: 팀 밖 참가자 <span class="todo">[TODO: N]</span>명에게 같은 주간 일정표 카드를 주고 스톱워치로 측정. 절반은 기존 방식부터, 절반은 한줄회의부터.</p>
+  <table>
+    <tr><th>항목</th><th>기존 방식</th><th>한줄회의</th></tr>
+    <tr><td>팀원 1명 입력 시간</td><td><span class="todo">[TODO]</span>초 (when2meet)</td><td><span class="todo">[TODO]</span>초</td></tr>
+    <tr><td>카드와 다르게 칠한 칸</td><td><span class="todo">[TODO]</span>개</td><td><span class="todo">[TODO]</span>개</td></tr>
+    <tr><td>조장이 모두 되는 시간을 찾는 시간</td><td><span class="todo">[TODO]</span>초 (단톡방)</td><td><span class="todo">[TODO]</span>초</td></tr>
+  </table>
+  <p class="big">1인당: 한 달 <span class="todo">[TODO]</span>회 × 1회 <span class="todo">[TODO]</span>분 절감 = 한 달 <span class="todo">[TODO]</span>분</p>
+  <p class="src">횟수는 당일 설문 평균, 절감량은 위 측정의 평균 차이</p>
+</section>
+
+<section>
+  <div class="no">6 · 신뢰성</div>
+  <h2>AI가 틀려도 바로 보이고, 바로 고칩니다</h2>
+  <ul>
+    <li>사람마다 쓴 문장 옆에 <b>AI가 이해한 가능 시간</b>을 한 줄로 보여 줍니다.</li>
+    <li>틀렸으면 같은 이름으로 다시 쓰면 고쳐집니다 (데모 3단계).</li>
+    <li>실제 문장 해석 정확도: 오늘 참가자에게 받은 문장 <span class="todo">[TODO: N]</span>개 중 <span class="todo">[TODO: x]</span>개를 고칠 필요 없이 맞게 해석 (<span class="todo">[TODO]</span>%)</li>
+  </ul>
+</section>
+
+<section>
+  <div class="no">7 · 첫 사용자와 확산</div>
+  <h2>링크 하나가 다음 사용자를 데려옵니다</h2>
+  <ul>
+    <li><b>첫 사용자:</b> <span class="todo">[TODO: 집단 이름과 인원. 예: ○○대 ○○학과 전공 팀플 수업 수강생 __명]</span></li>
+    <li><b>실행:</b> <span class="todo">[TODO: 누가, 어느 단톡방에]</span> <span class="todo">[TODO: 언제. 예: 2027년 3월 개강 둘째 주, 팀플 조 편성 직후]</span> 링크를 공유합니다.</li>
+    <li><b>확산 구조:</b> 모임을 만든 한 명이 링크를 단톡방에 올리면 팀원 3~6명이 가입 없이 들어와 한 문장씩 씁니다. 써 본 팀원이 다음 팀플이나 스터디에서 직접 모임을 만듭니다.</li>
+  </ul>
+</section>
+
+<section>
+  <div class="no">8 · 한계</div>
+  <h2>지금 안 되는 것</h2>
+  <ul>
+    <li>시간표는 1시간 단위, 09~22시, 요일 기준 한 주입니다. “내일”, “12일” 같은 날짜 표현은 처리하지 않습니다.</li>
+    <li>모임 데이터는 서버 메모리에만 있어 서버를 다시 시작하면 사라집니다.</li>
+    <li>로그인이 없어서 같은 이름으로 쓰면 누구나 그 사람의 입력을 덮어쓸 수 있습니다.</li>
+  </ul>
+</section>
+
+</body>
+</html>
