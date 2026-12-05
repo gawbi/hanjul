@@ -44,6 +44,9 @@ with mock.patch("time.sleep"):
             assert m.call_count == 2
     with mock.patch("urllib.request.urlopen", side_effect=ok) as m:
         assert parse.parse("문장C") and m.call_count == 1
+    # 모델이 없으면(404) 다음 모델로 넘어간다
+    with mock.patch("urllib.request.urlopen", side_effect=[http(404), ok()]) as m:
+        assert parse.parse("문장D") and m.call_count == 2 and parse.last_error == ""
     # understood=false 는 ValueError
     ANSWER = {"understood": False, "free": [], "busy": []}
     with mock.patch("urllib.request.urlopen", side_effect=ok):

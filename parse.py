@@ -45,33 +45,59 @@ def _env(name, default=None):
     return default
 
 
-def _ask(sentence):
-    """Gemini REST 호출. 키가 없거나 네트워크·API 오류면 ValueError 가 아닌 예외를 그대로 올린다."""
-    key = _env("GEMINI_API_KEY")
-    if not key:
-        raise RuntimeError("GEMINI_API_KEY 가 없습니다 (.env 또는 환경 변수)")
-    model = _env("GEMINI_MODEL", "gemini-2.5-flash")
-    body = {
-        "contents": [{"parts": [{"text": PROMPT + sentence}]}],
-        "generationConfig": {"responseMimeType": "application/json", "temperature": 0},
-    }
-    req = urllib.request.Request(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-        data=json.dumps(body).encode(),
-        headers={"Content-Type": "application/json", "x-goog-api-key": key},
-    )
+# 기본 모델이 없어졌을 때(404) 차례로 시도할 모델
+MODELS = ("gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash")
+last_error = ""  # 마지막 Gemini 오류 설명(키 값은 담지 않음). 서버의 /health 에서 보여 준다
+
+
+def _post(req):
+    """429·5xx·타임아웃은 1초 뒤 한 번만 다시 시도한다. 400·403·404 는 다시 해도 같다."""
     for attempt in (1, 2):
         try:
             with urllib.request.urlopen(req, timeout=20) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
-            # 429·5xx 는 Gemini 쪽 일시 오류라 한 번만 다시 시도한다. 400·403·404 는 다시 해도 같다
             if attempt == 2 or not (e.code == 429 or e.code >= 500):
                 raise
         except (urllib.error.URLError, TimeoutError):
             if attempt == 2:
                 raise
         time.sleep(1)
+
+
+def _ask(sentence):
+    """Gemini REST 호출. 키가 없거나 네트워크·API 오류면 ValueError 가 아닌 예외를 그대로 올린다."""
+    global last_error
+    key = _env("GEMINI_API_KEY")
+    if not key:
+        last_error = "GEMINI_API_KEY 없음"
+        raise RuntimeError("GEMINI_API_KEY 가 없습니다 (.env 또는 환경 변수)")
+    first = _env("GEMINI_MODEL")
+    models = ([first] if first else []) + [m for m in MODELS if m != first]
+    body = json.dumps({
+        "contents": [{"parts": [{"text": PROMPT + sentence}]}],
+        "generationConfig": {"responseMimeType": "application/json", "temperature": 0},
+    }).encode()
+    for model in models:
+        req = urllib.request.Request(
+            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+            data=body, headers={"Content-Type": "application/json", "x-goog-api-key": key},
+        )
+        try:
+            data = _post(req)
+            last_error = ""
+            return data
+        except urllib.error.HTTPError as e:
+            try:
+                detail = json.loads(e.read())["error"]["message"][:200]
+            except Exception:
+                detail = ""
+            last_error = f"{model}: HTTP {e.code} {detail}"
+            if e.code != 404 or model == models[-1]:
+                raise
+        except Exception as e:
+            last_error = f"{model}: {type(e).__name__}"
+            raise
 
 
 def parse(sentence):

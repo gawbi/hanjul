@@ -217,6 +217,10 @@ class Handler(BaseHTTPRequestHandler):
             room = new_id()
             rooms[room] = {name: {"sentences": [s], "slots": set(slots)} for name, (s, slots) in DEMO.items()}
             return self.send(302, location=room_url(room, lang))
+        if url.path == "/health":
+            # 배포 진단용: 키는 있는지 여부만, 오류는 Gemini 가 돌려준 문장만 보여 준다
+            key = "있음" if parse._env("GEMINI_API_KEY") else "없음"
+            return self.send(200, f"<pre>key={key}\nmodel={parse._env('GEMINI_MODEL') or parse.MODELS[0]}\nlast_error={html.escape(parse.last_error)}</pre>")
         if url.path != "/":
             return self.send(404, "<p>없는 페이지입니다. <a href=\"/\">처음으로</a></p>")
         room = parse_qs(url.query).get("room", [""])[0]
