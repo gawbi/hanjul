@@ -60,7 +60,7 @@
 - [x] 1. Create `TEAM.md` containing the project name, the one-sentence problem, and the team
       roles table copied from this PRD.
       **Done when:** `test -f TEAM.md && grep -q "PRD 작성" TEAM.md && grep -q "랄프 관리" TEAM.md` exits 0.
-- [ ] 2. Create `overlap.py` (pure functions, no network) and `test_overlap.py` (plain `assert`s, prints `OK`).
+- [x] 2. Create `overlap.py` (pure functions, no network) and `test_overlap.py` (plain `assert`s, prints `OK`).
       Also create `.gitignore` containing the line `.env`, and `.env.example` with `GEMINI_API_KEY=` and `GEMINI_MODEL=gemini-2.5-flash`.
       Functions:
       `to_slots(free, busy) -> set[str]` (위 계산 규칙과 검증. 잘못된 값이면 `ValueError`),
