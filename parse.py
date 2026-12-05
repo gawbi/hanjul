@@ -1,7 +1,10 @@
 """가능한 시간 문장 하나(한국어 기본, 영어·베트남어·중국어도) → 가능한 칸 set. 해석만 Gemini 가 하고 계산은 overlap.to_slots 가 한다."""
+import functools
 import json
 import os
 import sys
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -54,18 +57,35 @@ def _ask(sentence):
         data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json", "x-goog-api-key": key},
     )
-    with urllib.request.urlopen(req, timeout=20) as r:
-        return json.load(r)
+    for attempt in (1, 2):
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            # 429·5xx 는 Gemini 쪽 일시 오류라 한 번만 다시 시도한다. 400·403·404 는 다시 해도 같다
+            if attempt == 2 or not (e.code == 429 or e.code >= 500):
+                raise
+        except (urllib.error.URLError, TimeoutError):
+            if attempt == 2:
+                raise
+        time.sleep(1)
 
 
 def parse(sentence):
     """문장 → 칸 set. 문장을 이해하지 못했거나 응답 형식이 틀리면 ValueError."""
+    return set(_parse_cached(sentence.strip()))
+
+
+# 같은 문장은 실제 Gemini 결과를 다시 쓴다(빠르고 매번 같은 결과). 예외는 lru_cache 가 저장하지 않는다.
+# shortcut: 서버 메모리에만 있어 재시작하면 비워진다. 해석 프롬프트를 바꾸면 서버를 다시 띄운다.
+@functools.lru_cache(maxsize=1024)
+def _parse_cached(sentence):
     data = _ask(sentence)
     try:
         r = json.loads(data["candidates"][0]["content"]["parts"][0]["text"])
         if r.get("understood") is not True:
             raise ValueError("가능한 시간과 관련 없는 문장입니다")
-        return to_slots(r.get("free") or [], r.get("busy") or [])
+        return frozenset(to_slots(r.get("free") or [], r.get("busy") or []))
     except (KeyError, IndexError, TypeError, AttributeError) as e:
         raise ValueError(f"응답 형식이 맞지 않습니다: {e!r}") from e
 

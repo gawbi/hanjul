@@ -25,6 +25,7 @@
 ## 확인 방법
 
 - 계산 코드: `python3 test_overlap.py` 가 `OK`
+- Gemini 호출의 재시도·캐시: `python3 test_parse.py` 가 `OK` (urlopen 을 바꿔 끼운 동작 검사이고, 해석 정확도나 PRD 완료 기준 판정에는 쓰지 않는다)
 - 심사 로봇 3단계: `.claude/skills/robot-check/robot_check.sh <주소>` 가 `OK`
   - 로컬: `python3 server.py` 를 띄우고 `http://localhost:8000`
   - 배포본: Render 주소
