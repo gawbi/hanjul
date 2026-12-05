@@ -24,6 +24,9 @@ DEMO = {
 }
 
 # 유학생 출신국 1·2위(베트남·중국)와 영어. 기본 한국어 문구는 심사 로봇이 찾으므로 바꾸지 않는다.
+# 같은 이름으로 이 말로 시작하면 앞 문장을 버리고 새로 쓴다
+RESET = ("처음부터", "start over", "làm lại", "重新")
+
 LANGS = {"ko": "한국어", "en": "English", "vi": "Tiếng Việt", "zh": "中文"}
 DAY_NAMES = {
     "ko": DAYS,
@@ -40,7 +43,7 @@ T = {
         "none": "입력한 사람 모두 되는 시간이 없습니다.", "all": "모두 되는 시간 ({total}명)",
         "most": "모두 되는 시간이 없습니다. 가장 많이 되는 시간 ({n}/{total}명)",
         "people": "입력한 사람 ({n}명)", "ai": "AI가 이해한 가능 시간", "nothing": "없음",
-        "fix": "해석이 틀렸으면 같은 이름으로 다시 쓰면 고쳐집니다.",
+        "fix": "해석이 틀렸거나 일정이 바뀌면 같은 이름으로 한 줄 더 쓰세요(예: 월요일은 안 돼). 앞 문장과 합쳐 다시 해석합니다. 처음부터 다시 쓰려면 문장을 '처음부터'로 시작하세요.",
         "caption": "칸마다 되는 사람 수 (★ = 가장 많은 칸)", "time": "시간", "hour": "{h:02d}시",
         "share": "이 페이지 주소를 팀원에게 보내면 같은 모임에 입력할 수 있어요.", "refresh": "새로고침",
         "err_empty": "이름과 문장을 모두 입력해 주세요",
@@ -55,7 +58,7 @@ T = {
         "none": "None of the people who answered has a free slot.", "all": "Everyone is free ({total} people)",
         "most": "No time works for everyone. Most people free ({n}/{total})",
         "people": "People ({n})", "ai": "AI understood your free time as", "nothing": "none",
-        "fix": "If the AI got it wrong, write again with the same name to fix it.",
+        "fix": "If the AI got it wrong or your plans changed, add another line with the same name (e.g. Not Monday). It is read together with your earlier lines. To start over, begin with 'start over'.",
         "caption": "People free in each slot (★ = most)", "time": "Time", "hour": "{h:02d}:00",
         "share": "Send this page's address to your teammates so they can add their time.", "refresh": "Refresh",
         "err_empty": "Please enter both your name and a sentence",
@@ -70,7 +73,7 @@ T = {
         "none": "Những người đã nhập đều không có giờ rảnh.", "all": "Mọi người đều rảnh ({total} người)",
         "most": "Không có giờ mọi người đều rảnh. Giờ có nhiều người rảnh nhất ({n}/{total} người)",
         "people": "Người đã nhập ({n} người)", "ai": "AI hiểu thời gian rảnh là", "nothing": "không có",
-        "fix": "Nếu AI hiểu sai, hãy viết lại với cùng tên để sửa.",
+        "fix": "Nếu AI hiểu sai hoặc lịch thay đổi, hãy viết thêm một dòng với cùng tên (ví dụ: Thứ Hai thì không được). AI sẽ đọc cùng các dòng trước. Muốn viết lại từ đầu, hãy bắt đầu bằng 'làm lại'.",
         "caption": "Số người rảnh ở mỗi khung giờ (★ = nhiều nhất)", "time": "Giờ", "hour": "{h:02d}:00",
         "share": "Gửi địa chỉ trang này cho các thành viên để họ cùng nhập.", "refresh": "Tải lại",
         "err_empty": "Vui lòng nhập cả tên và câu",
@@ -85,7 +88,7 @@ T = {
         "none": "填写的人都没有空闲时间。", "all": "大家都有空的时间（{total}人）",
         "most": "没有所有人都有空的时间。有空人数最多的时间（{n}/{total}人）",
         "people": "已填写（{n}人）", "ai": "AI 理解的空闲时间", "nothing": "无",
-        "fix": "如果 AI 理解错了，用同一个名字重新填写即可修改。",
+        "fix": "如果 AI 理解错了或时间有变，用同一个名字再写一句（例：周一不行）。会和之前的句子一起重新理解。想从头再写，请以“重新”开头。",
         "caption": "每个时段有空的人数（★ = 最多）", "time": "时间", "hour": "{h:02d}:00",
         "share": "把这个页面的地址发给队友，他们就能在同一个小组里填写。", "refresh": "刷新",
         "err_empty": "请填写姓名和句子",
@@ -166,7 +169,7 @@ def page(room, lang="ko", error=""):
     )
     alert = f'<p class="alert" role="alert">{html.escape(t[error])}</p>' if error else ""
     plist = "".join(
-        f"<li><b>{html.escape(name)}</b>: “{html.escape(p['sentence'])}”"
+        f"<li><b>{html.escape(name)}</b>: " + " → ".join(f"“{html.escape(x)}”" for x in p["sentences"]) +
         f"<br><span class=\"ai\">{t['ai']}: {html.escape(', '.join(local_ranges(p['slots'], lang)) or t['nothing'])}</span></li>"
         for name, p in people.items()
     )
@@ -212,7 +215,7 @@ class Handler(BaseHTTPRequestHandler):
         lang = pick_lang(url.query)
         if url.path == "/demo":
             room = new_id()
-            rooms[room] = {name: {"sentence": s, "slots": set(slots)} for name, (s, slots) in DEMO.items()}
+            rooms[room] = {name: {"sentences": [s], "slots": set(slots)} for name, (s, slots) in DEMO.items()}
             return self.send(302, location=room_url(room, lang))
         if url.path != "/":
             return self.send(404, "<p>없는 페이지입니다. <a href=\"/\">처음으로</a></p>")
@@ -237,14 +240,19 @@ class Handler(BaseHTTPRequestHandler):
         sentence = form.get("sentence", [""])[0].strip()[:200]
         if not name or not sentence:
             return self.send(400, page(room, lang, "err_empty"))
+        prev = rooms.get(room, {}).get(name)
+        # 같은 이름이면 앞 문장들과 합쳐 다시 해석한다("월요일은 안 돼", "아니 화요일 오후도 돼" 같은 고침·추가).
+        # shortcut: 최근 5문장만 기억한다. 더 길게 고치는 사람이 많으면 늘린다.
+        keep = [] if not prev or sentence.lower().startswith(RESET) else prev["sentences"][-4:]
+        history = keep + [sentence]
         try:
-            slots = parse.parse(sentence)
+            slots = parse.parse("\n".join(history))
         except ValueError:
             return self.send(400, page(room, lang, "err_parse"))
         except Exception as e:  # 네트워크·API·키 오류: 서버는 계속 돌고 저장된 사람은 그대로 둔다
             self.log_error("Gemini 호출 실패: %r", e)
             return self.send(502, page(room, lang, "err_ai"))
-        rooms.setdefault(room, {})[name] = {"sentence": sentence, "slots": slots}
+        rooms.setdefault(room, {})[name] = {"sentences": history, "slots": slots}
         self.send(303, location=room_url(room, lang))
 
 

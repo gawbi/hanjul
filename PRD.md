@@ -143,6 +143,14 @@
       X=$(curl -s -o /dev/null -w "%{redirect_url}" "localhost:8765/demo?lang=xx"); Z=$(curl -s -d room=t3 -d name= -d sentence= "localhost:8765/add?lang=zh"); kill $P
       echo "$L" | grep -q 'lang=vi$' && echo "$V" | grep -q '<html lang="vi"' && echo "$V" | grep -q 'T2 18:00~22:00' && echo "$V" | grep -q 'action="/add?lang=vi"' && echo "$K" | grep -q '<b>한국어</b>' && echo "$K" | grep -q '&lang=en"' && echo "$K" | grep -q 'action="/add"' && echo "$K" | grep -q 'placeholder="예: 화요일' && ! echo "$K$V" | grep -q '<select' && ! echo "$X" | grep -q 'lang=' && echo "$Z" | grep -q '请填写' && [ "$(echo "$V" | grep -oE '<(a|button|input)[ >]' | wc -l)" -le 10 ] && grep -q '한국어가 아니어도' parse.py && echo OK
       ```
+- [ ] 9. 이어서 고치기. 같은 이름으로 다시 쓰면 덮어쓰지 않고 그 사람의 앞 문장들(최근 4개)과 새 문장을 줄바꿈으로 이어 `parse.parse` 에 넣는다.
+      새 문장이 `처음부터`·`start over`·`làm lại`·`重新` 로 시작하면 앞 문장을 버린다. 해석이 실패하면 저장된 문장과 칸은 그대로 둔다.
+      사람 목록에는 문장들을 `“앞 문장” → “새 문장”` 으로 보여 준다. `parse.py` 프롬프트는 여러 줄을 위에서부터 적용한다.
+      키가 없으면 BLOCKED 로 남긴다(가짜 응답으로 통과시키지 않는다).
+      **Done when:** this prints `OK`:
+      ```
+      printf '화요일 오후 빼고 다 돼\n월요일은 안 돼' | xargs -0 python3 parse.py | python3 -c "import json,sys; s=set(json.load(sys.stdin)); assert not any(x.startswith('월-') for x in s) and '화-14' not in s and '화-10' in s and '수-15' in s; print('OK')"
+      ```
 
 ## Definition of Done
 `/demo` 를 열어 이름과 "화요일 오후 빼고 다 돼" 한 줄을 넣고 "추가"를 누르면, 예시 3명과 나까지 네 명이 모두 되는 시간이 글자와 시간표로 화면에 나온다.
