@@ -1,4 +1,4 @@
-"""한국어 문장 하나 → 가능한 칸 set. 해석만 Gemini 가 하고 계산은 overlap.to_slots 가 한다."""
+"""가능한 시간 문장 하나(한국어 기본, 영어·베트남어·중국어도) → 가능한 칸 set. 해석만 Gemini 가 하고 계산은 overlap.to_slots 가 한다."""
 import json
 import os
 import sys
@@ -8,7 +8,7 @@ from pathlib import Path
 from overlap import to_slots
 
 # 예시 문장은 PRD 완료 기준의 문장과 일부러 다르게 둔다(테스트 문장을 외워서 통과하지 않도록).
-PROMPT = """너는 한국어 문장에서 한 주의 가능한 시간을 뽑아 JSON 하나만 출력한다.
+PROMPT = """너는 문장에서 한 주의 가능한 시간을 뽑아 JSON 하나만 출력한다.
 형식: {"understood": true 또는 false, "free": [구간...], "busy": [구간...]}
 구간: {"days": ["월","화","수","목","금","토","일" 중 고른 목록], "start": 정수, "end": 정수}
 - start, end 는 9~22 사이의 정수 시각이고 start < end 이다. end 시각 자체는 포함하지 않는다.
@@ -16,10 +16,12 @@ PROMPT = """너는 한국어 문장에서 한 주의 가능한 시간을 뽑아 
 - busy: "~ 빼고", "~는 안 돼", "~ 수업 있어"처럼 안 되는 시간.
 - 시간 말: 오전 9~12, 점심 12~13, 오후 12~18, 저녁 18~22, 밤 20~22, 하루 종일 9~22, 평일 월~금, 주말 토·일.
 - 숫자 시각은 24시간제로 바꾼다. 시간표가 9~22시라서 1~8시는 오후로 본다(4시 = 16, 저녁 7시 = 19, 3시까지 = end 15). 22시 후는 22로 자른다.
+- 문장은 한국어가 아니어도 된다(영어, 베트남어, 중국어 등). 같은 규칙으로 해석하고 days 는 항상 위의 한국어 요일 글자로 쓴다.
 - 가능한 시간과 관련 없는 문장이면 {"understood": false, "free": [], "busy": []}.
 예시:
 "목요일 오전 빼고 다 가능" → {"understood": true, "free": [], "busy": [{"days": ["목"], "start": 9, "end": 12}]}
 "주말만 되는데 일요일 저녁은 안 돼" → {"understood": true, "free": [{"days": ["토","일"], "start": 9, "end": 22}], "busy": [{"days": ["일"], "start": 18, "end": 22}]}
+"Free on weekdays after 4, but not Friday" → {"understood": true, "free": [{"days": ["월","화","수","목","금"], "start": 16, "end": 22}], "busy": [{"days": ["금"], "start": 9, "end": 22}]}
 "과제 언제까지야?" → {"understood": false, "free": [], "busy": []}
 문장: """
 

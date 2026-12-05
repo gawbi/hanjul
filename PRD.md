@@ -132,6 +132,17 @@
       구조("AI 는 문장 해석만, 겹치는 시간 계산은 `overlap.py`"), Problem 의 근거 통계와 출처, 한계(1시간 단위·09~22시·주 단위, 방 데이터는 메모리에만 있음, 로그인 없음).
       측정값(입력 시간 비교 등)은 `측정 예정` 으로 비워 두고 숫자를 지어내지 않는다.
       **Done when:** `test -f README.md && grep -qE "실행|Run|Usage" README.md` exits 0 and the documented run command succeeds from a clean state.
+- [ ] 8. 언어 선택(한국어 · English · Tiếng Việt · 中文, 유학생 출신국 1·2위 베트남·중국 + 영어). 방 페이지 맨 위 `<nav>` 에 언어 링크를 둔다:
+      지금 언어는 `<b>`, 나머지는 `<a href="?room=<id>&lang=<code>">`(`<select>` 는 로봇이 못 쓰므로 링크로). `lang` 쿼리(없거나 모르는 값이면 `ko`)에 따라
+      화면 문구·요일 이름·`<html lang>` 이 바뀌고, `/demo?lang=x` 와 `POST /add?lang=x` 의 리다이렉트·폼 action 은 `lang` 을 유지한다.
+      한국어 화면의 문구와 주소(`/?room=<id>`, `/demo`, `/add`)는 바꾸지 않는다. `parse.py` 프롬프트는 한국어가 아닌 문장도 받고 `days` 는 한국어 글자로 낸다.
+      **Done when:** this prints `OK`:
+      ```
+      PORT=8765 python3 server.py & P=$!; sleep 1
+      L=$(curl -s -o /dev/null -w "%{redirect_url}" "localhost:8765/demo?lang=vi"); V=$(curl -s "$L"); K=$(curl -sL localhost:8765/demo)
+      X=$(curl -s -o /dev/null -w "%{redirect_url}" "localhost:8765/demo?lang=xx"); Z=$(curl -s -d room=t3 -d name= -d sentence= "localhost:8765/add?lang=zh"); kill $P
+      echo "$L" | grep -q 'lang=vi$' && echo "$V" | grep -q '<html lang="vi"' && echo "$V" | grep -q 'T2 18:00~22:00' && echo "$V" | grep -q 'action="/add?lang=vi"' && echo "$K" | grep -q '<b>한국어</b>' && echo "$K" | grep -q '&lang=en"' && echo "$K" | grep -q 'action="/add"' && echo "$K" | grep -q 'placeholder="예: 화요일' && ! echo "$K$V" | grep -q '<select' && ! echo "$X" | grep -q 'lang=' && echo "$Z" | grep -q '请填写' && [ "$(echo "$V" | grep -oE '<(a|button|input)[ >]' | wc -l)" -le 10 ] && grep -q '한국어가 아니어도' parse.py && echo OK
+      ```
 
 ## Definition of Done
 `/demo` 를 열어 이름과 "화요일 오후 빼고 다 돼" 한 줄을 넣고 "추가"를 누르면, 예시 3명과 나까지 네 명이 모두 되는 시간이 글자와 시간표로 화면에 나온다.
