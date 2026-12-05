@@ -22,7 +22,7 @@
     padding: 8vh 7vw 10vh; display: flex; flex-direction: column; justify-content: center;
     background: var(--paper); margin-bottom: 8px; counter-increment: slide;
   }
-  section::after { content: counter(slide) " / 9"; position: absolute; right: 7vw; bottom: 4vh; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  section::after { content: counter(slide) " / 11"; position: absolute; right: 7vw; bottom: 4vh; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
   h1, h2 { font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; margin: 0; }
   h2 { font-size: clamp(28px, min(3.6vw, 6.4vh), 50px); max-width: 24em; margin-bottom: 0.75em; }
@@ -104,6 +104,15 @@
 
   .quiet li { color: var(--ink-2); }
 
+  /* 시장 규모 */
+  .mkt { display: grid; grid-template-columns: 3.6em 13em minmax(0, 1fr); gap: 1.1em; align-items: baseline; padding: 0.65em 0; border-top: 1px solid var(--rule); }
+  .mkt:last-of-type { border-bottom: 1px solid var(--rule); }
+  .mkt .tag { font-weight: 800; color: var(--blue); }
+  .mkt .num { white-space: nowrap; font-size: calc(var(--body) * 1.3); font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .assume { display: inline-block; margin-right: 0.3em; padding: 0 0.35em; border: 1px solid var(--muted); border-radius: 4px; font-size: 0.75em; color: var(--muted); }
+  .calc { margin-top: 0.9em; font-weight: 700; }
+  .summary li { margin-bottom: 0.7em; }
+
   @keyframes blink { 50% { opacity: 0; } }
   @keyframes lit { from { background: var(--blue-2); color: var(--ink-2); } }
   @media (prefers-reduced-motion: reduce) {
@@ -114,7 +123,7 @@
     section { min-height: auto; padding: 56px 22px 64px; }
     section::after { right: 22px; bottom: 20px; }
     .cover, .with-shot { grid-template-columns: 1fr; }
-    .fact { grid-template-columns: 1fr; gap: 0.2em; }
+    .fact, .mkt { grid-template-columns: 1fr; gap: 0.2em; }
     .pipe { grid-template-columns: 1fr; gap: 1.6em; }
     .pipe li:not(:last-child)::after { content: "↓"; right: auto; left: 1em; top: auto; bottom: -1.45em; transform: none; }
     .plain td:first-child { width: 6.5em; }
@@ -229,12 +238,32 @@
 </section>
 
 <section>
+  <h2>국내 대학생 307만 명에서 시작합니다</h2>
+  <div class="mkt"><span class="tag">TAM</span><span class="num">5억 4,610만 달러</span><p>전 세계 일정 조율 소프트웨어 시장 (2025). 2034년 19억 590만 달러까지 연 14.7% 성장 전망<span class="src">Fortune Business Insights, 2026년 11월 갱신 (시장조사 회사 추정)</span></p></div>
+  <div class="mkt"><span class="tag">SAM</span><span class="num">307만 2,261명</span><p>국내 대학·전문대학·대학원 재적학생. 팀플·스터디마다 모임 시간을 정하는 사람들이고, 그중 유학생이 30만 7,464명입니다<span class="src">교육부·한국교육개발원 2026년 교육기본통계</span></p></div>
+  <div class="mkt"><span class="tag">SOM</span><span class="num">연 약 60.8만 달러</span><p><span class="assume">가정</span>대학생 10%가 when2meet·Doodle 대신 한줄회의를 쓰고, 그중 3%가 Doodle Pro(연 132달러)의 절반인 연 66달러를 낸다면<span class="src">Doodle Pro 가격: Doodle 도움말 센터 (월 17달러 또는 연 132달러)</span></p></div>
+  <p class="calc">307만 2,261명 × 10% = 307,226명 → 유료 3% = 9,217명 × 연 66달러 = 연 608,322달러</p>
+  <p class="src">10%, 3%, 66달러는 가정이고 측정값이 아닙니다. 링크 하나로 팀원 3~6명이 가입 없이 들어오는 구조라 사용자를 데려오는 비용이 낮고, 같은 문장은 해석 결과를 다시 써서 AI 호출 비용이 늘지 않습니다.</p>
+</section>
+
+<section>
   <h2>지금 안 되는 것</h2>
   <ul class="quiet">
     <li>시간표는 1시간 단위, 09~22시, 요일 기준 한 주입니다. “내일”, “12일” 같은 날짜 표현은 처리하지 않습니다.</li>
     <li>모임 데이터는 서버 메모리에만 있어 서버를 다시 시작하면 사라집니다.</li>
     <li>영어·베트남어·중국어 문장의 해석 정확도는 아직 재지 않았습니다.</li>
     <li>로그인이 없어서 같은 이름으로 쓰면 누구나 그 사람의 입력을 덮어쓸 수 있습니다.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>한줄회의가 하는 일, 한 장으로</h2>
+  <ul class="summary">
+    <li><b>문제:</b> 팀플 스트레스 1위는 일정 조율입니다. 심한 스트레스를 느낀 학생 56명 중 39명이 꼽았습니다.<span class="src">국립경국대신문, 2025년 6월</span></li>
+    <li><b>해결:</b> 문장 하나를 쓰면 모두 되는 시간이 나옵니다. AI는 해석만 하고, 범위 검사와 겹치는 시간 계산은 코드가 합니다.</li>
+    <li><b>바로 써 보기:</b> 예시 모임 열기 → 한 줄 추가 → 같은 이름으로 고치기, 세 번이면 끝납니다. 가입과 설치가 없습니다.</li>
+    <li><b>효과:</b> 오늘 팀 밖 참가자 <span class="todo">[TODO: N]</span>명에게 재 보니 입력 시간이 <span class="todo">[TODO]</span>초에서 <span class="todo">[TODO]</span>초로 줄었습니다.</li>
+    <li><b>시장:</b> 국내 대학생 307만 명(유학생 30만 명, 화면은 4개 언어), 세계 일정 조율 소프트웨어 시장은 연 14.7% 성장 전망입니다.</li>
   </ul>
 </section>
 
