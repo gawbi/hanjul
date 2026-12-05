@@ -45,24 +45,41 @@ def _env(name, default=None):
     return default
 
 
-# 기본 모델이 없어졌을 때(404) 차례로 시도할 모델
-MODELS = ("gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash")
-last_error = ""  # 마지막 Gemini 오류 설명(키 값은 담지 않음). 서버의 /health 에서 보여 준다
+# 앞 모델이 없거나(404) 한도 초과(429)·과부하(5xx)·시간 초과면 차례로 시도할 모델.
+# 무료 한도는 모델마다 따로 세므로, 한 모델이 429 여도 다음 모델은 될 수 있다.
+MODELS = ("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-2.0-flash")
+DEADLINE = 25  # 한 번 해석에 쓰는 최대 초. 넘기면 남은 모델은 건너뛰고 실패로 돌려준다
+last_error = ""  # 마지막 Gemini 오류 설명(키 값은 담지 않음). 서버의 /health 와 로그에서 보여 준다
 
 
-def _post(req):
-    """429·5xx·타임아웃은 1초 뒤 한 번만 다시 시도한다. 400·403·404 는 다시 해도 같다."""
-    for attempt in (1, 2):
-        try:
-            with urllib.request.urlopen(req, timeout=20) as r:
-                return json.load(r)
-        except urllib.error.HTTPError as e:
-            if attempt == 2 or not (e.code == 429 or e.code >= 500):
-                raise
-        except (urllib.error.URLError, TimeoutError):
-            if attempt == 2:
-                raise
-        time.sleep(1)
+def _post(req, timeout):
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.load(r)
+
+
+def _retryable(e):
+    """다음 모델로 넘어가도 될 오류인가. 400·403 은 요청·키 문제라 모델을 바꿔도 같다."""
+    if isinstance(e, urllib.error.HTTPError):
+        return e.code in (404, 429) or e.code >= 500
+    return isinstance(e, (urllib.error.URLError, TimeoutError))
+
+
+def _describe(e):
+    """오류를 한 줄로. 429 면 어떤 한도(분당·일일)에 걸렸는지 Gemini 가 준 값을 붙인다."""
+    if not isinstance(e, urllib.error.HTTPError):
+        return type(e).__name__
+    try:
+        err = json.loads(e.read())["error"]
+    except Exception:
+        return f"HTTP {e.code}"
+    bits = []
+    for d in err.get("details") or []:
+        for v in d.get("violations") or []:
+            if v.get("quotaId"):
+                bits.append(f"{v['quotaId']} 한도 {v.get('quotaValue', '?')}")
+        if d.get("retryDelay"):
+            bits.append(f"{d['retryDelay']} 뒤 재시도 가능")
+    return f"HTTP {e.code} " + ("; ".join(bits) if bits else str(err.get("message", ""))[:200])
 
 
 def _ask(sentence):
@@ -74,30 +91,33 @@ def _ask(sentence):
         raise RuntimeError("GEMINI_API_KEY 가 없습니다 (.env 또는 환경 변수)")
     first = _env("GEMINI_MODEL")
     models = ([first] if first else []) + [m for m in MODELS if m != first]
-    body = json.dumps({
-        "contents": [{"parts": [{"text": PROMPT + sentence}]}],
-        "generationConfig": {"responseMimeType": "application/json", "temperature": 0},
-    }).encode()
+    start = time.monotonic()
+    errors = []
     for model in models:
+        left = DEADLINE - (time.monotonic() - start)
+        if errors and left < 3:
+            break
+        config = {"responseMimeType": "application/json", "temperature": 0}
+        if model.startswith("gemini-2.5-flash") and "lite" not in model:
+            # 2.5 Flash 는 기본으로 '생각'을 해서 느리다. 이 해석에는 필요 없어 끈다(시간 초과 줄이기)
+            config["thinkingConfig"] = {"thinkingBudget": 0}
         req = urllib.request.Request(
             f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-            data=body, headers={"Content-Type": "application/json", "x-goog-api-key": key},
+            data=json.dumps({"contents": [{"parts": [{"text": PROMPT + sentence}]}],
+                             "generationConfig": config}).encode(),
+            headers={"Content-Type": "application/json", "x-goog-api-key": key},
         )
         try:
-            data = _post(req)
+            data = _post(req, timeout=min(15, left))
             last_error = ""
             return data
-        except urllib.error.HTTPError as e:
-            try:
-                detail = json.loads(e.read())["error"]["message"][:200]
-            except Exception:
-                detail = ""
-            last_error = f"{model}: HTTP {e.code} {detail}"
-            if e.code != 404 or model == models[-1]:
-                raise
         except Exception as e:
-            last_error = f"{model}: {type(e).__name__}"
-            raise
+            errors.append(f"{model}: {_describe(e)}")
+            last_error = " / ".join(errors)
+            if not _retryable(e):
+                raise
+            failure = e
+    raise failure
 
 
 def parse(sentence):

@@ -254,7 +254,8 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             return self.send(400, page(room, lang, "err_parse"))
         except Exception as e:  # 네트워크·API·키 오류: 서버는 계속 돌고 저장된 사람은 그대로 둔다
-            self.log_error("Gemini 호출 실패: %r", e)
+            # 모델별로 무엇에 걸렸는지(예: 429 일일 한도) 로그에 남긴다. 키 값은 담기지 않는다
+            self.log_error("Gemini 호출 실패: %s", parse.last_error or repr(e))
             return self.send(502, page(room, lang, "err_ai"))
         rooms.setdefault(room, {})[name] = {"sentences": history, "slots": slots}
         self.send(303, location=room_url(room, lang))

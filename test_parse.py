@@ -35,13 +35,39 @@ with mock.patch("time.sleep"):
             raise AssertionError("400 인데 예외가 안 남")
         except urllib.error.HTTPError:
             assert m.call_count == 1
-    # 429 가 두 번이면 예외, 실패는 캐시에 남지 않아 다음에 다시 부름
+    # 429 면 다음 모델로(한도가 모델마다 따로). 모든 모델이 429 면 예외, 실패는 캐시에 남지 않아 다음에 다시 부름
+    with mock.patch("urllib.request.urlopen", side_effect=[http(429), ok()]) as m:
+        assert parse.parse("문장E") and m.call_count == 2 and parse.last_error == ""
     with mock.patch("urllib.request.urlopen", side_effect=http(429)) as m:
         try:
             parse.parse("문장C")
-            raise AssertionError("429 두 번인데 예외가 안 남")
+            raise AssertionError("모든 모델이 429 인데 예외가 안 남")
         except urllib.error.HTTPError:
-            assert m.call_count == 2
+            assert m.call_count == len(parse.MODELS)
+            assert all(model in parse.last_error for model in parse.MODELS)
+    # 시간 초과도 다음 모델로
+    with mock.patch("urllib.request.urlopen", side_effect=[TimeoutError("read"), ok()]) as m:
+        assert parse.parse("문장F") and m.call_count == 2
+    # 생각 끄기는 2.5 Flash 에만 보낸다(다른 모델은 이 설정을 모르거나 거절할 수 있음)
+    sent = []
+
+    def record(req, **_k):
+        sent.append((req.full_url, json.loads(req.data)["generationConfig"]))
+        raise http(503)
+    with mock.patch("urllib.request.urlopen", side_effect=record):
+        try:
+            parse.parse("문장G")
+        except urllib.error.HTTPError:
+            pass
+    for url, config in sent:
+        assert ("thinkingConfig" in config) == ("/gemini-2.5-flash:" in url), url
+    # 429 응답 본문의 한도 이름·재시도 시간을 last_error 에 남긴다
+    body = json.dumps({"error": {"code": 429, "message": "quota", "details": [
+        {"@type": "type.googleapis.com/google.rpc.QuotaFailure",
+         "violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier", "quotaValue": "20"}]},
+        {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "37s"}]}}).encode()
+    e429 = urllib.error.HTTPError("u", 429, "x", {}, io.BytesIO(body))
+    assert parse._describe(e429) == "HTTP 429 GenerateRequestsPerDayPerProjectPerModel-FreeTier 한도 20; 37s 뒤 재시도 가능"
     with mock.patch("urllib.request.urlopen", side_effect=ok) as m:
         assert parse.parse("문장C") and m.call_count == 1
     # 모델이 없으면(404) 다음 모델로 넘어간다
