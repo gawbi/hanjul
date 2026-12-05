@@ -22,7 +22,7 @@
     padding: 8vh 7vw 10vh; display: flex; flex-direction: column; justify-content: center;
     background: var(--paper); margin-bottom: 8px; counter-increment: slide;
   }
-  section::after { content: counter(slide) " / 11"; position: absolute; right: 7vw; bottom: 4vh; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  section::after { content: counter(slide) " / 10"; position: absolute; right: 7vw; bottom: 4vh; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
   h1, h2 { font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; margin: 0; }
   h2 { font-size: clamp(28px, min(3.6vw, 6.4vh), 50px); max-width: 24em; margin-bottom: 0.75em; }
@@ -153,7 +153,6 @@
     <div class="fact"><dt>39<small>/56명</small></dt><dd>팀플에서 심한 스트레스를 느낀 학생 56명 중 <b>39명(70%)</b>이 스트레스 요인 1위로 “일정 조율의 어려움”을 꼽았습니다.<span class="src">국립경국대신문, 2025년 6월, 재학생 62명 설문 (복수응답)</span></dd></div>
     <div class="fact"><dt>17<small>/24팀</small></dt><dd>미국 공대 2학년 24팀 중 최대 <b>17팀(71%)</b>이 팀 프로젝트의 문제로 “일정·회의 조율”을 꼽았습니다.<span class="src">Frontiers in Education, 2026, Purdue 연구진, 학생 110명</span></dd></div>
     <div class="fact"><dt>3.0<small>시간/주</small></dt><dd>직장인은 회의 조율·재조정에 <b>주당 평균 3.0시간</b>을 쓰고, 서로 되는 시간이 없어 주당 4.2건을 다시 잡습니다.<span class="src">Reclaim.ai Smart Meetings Report, 2024, 직장인 1,300명 이상 (일정 도구 회사의 자체 조사)</span></dd></div>
-    <div class="fact"><dt><span class="todo">[TODO: x%]</span></dt><dd>오늘 이 행사장에서: <span class="todo">[TODO: 팀 밖 참가자 N명 중 x%가 “모임 시간 정하기”를 꼽음]</span><span class="src">대회 당일 직접 설문</span></dd></div>
   </dl>
 </section>
 
@@ -200,16 +199,15 @@
 </section>
 
 <section>
-  <h2>오늘 직접 쟀습니다</h2>
-  <p class="method src">방법: 팀 밖 참가자 <span class="todo">[TODO: N]</span>명에게 같은 주간 일정표 카드를 주고 스톱워치로 측정. 절반은 기존 방식부터, 절반은 한줄회의부터.</p>
+  <h2>칸 196개 대신 문장 하나</h2>
+  <p class="method src">같은 일정표 카드(바쁜 시간: 월·수 오후 3시 전, 화요일 저녁, 주말)를 입력할 때 해야 하는 일을 셌습니다.</p>
   <table class="plain">
-    <tr><th>항목</th><th>기존 방식</th><th>한줄회의</th></tr>
-    <tr><td>팀원 1명 입력 시간</td><td><span class="todo">[TODO]</span>초 (when2meet)</td><td><span class="todo">[TODO]</span>초</td></tr>
-    <tr><td>카드와 다르게 칠한 칸</td><td><span class="todo">[TODO]</span>개</td><td><span class="todo">[TODO]</span>개</td></tr>
-    <tr><td>조장이 모두 되는 시간을 찾는 시간</td><td><span class="todo">[TODO]</span>초 (단톡방)</td><td><span class="todo">[TODO]</span>초</td></tr>
+    <tr><th>항목</th><th>when2meet</th><th>한줄회의</th></tr>
+    <tr><td>팀원 1명이 입력할 것</td><td>되는 시간 49시간 = 15분 칸 196개를 칠하기</td><td>문장 하나: “주말이랑 월수 3시 전, 화요일 저녁 빼고 다 돼” (27자)</td></tr>
+    <tr><td>조장이 할 일</td><td>칠한 표를 보고 모두 되는 칸 찾기</td><td>결과 읽기: “모두 되는 시간 (N명)”과 시간 목록</td></tr>
+    <tr><td>일정이 바뀌면</td><td>칸을 다시 칠하기</td><td>같은 이름으로 한 줄 더 쓰기 (예: “월요일은 안 돼”)</td></tr>
   </table>
-  <p class="formula">1인당: 한 달 <span class="todo">[TODO]</span>회 × 1회 <span class="todo">[TODO]</span>분 절감 = 한 달 <span class="todo">[TODO]</span>분</p>
-  <p class="src">횟수는 당일 설문 평균, 절감량은 위 측정의 평균 차이</p>
+  <p class="src">일정표 카드: gawbi.github.io/hanjul/measure/card.html · when2meet은 15분 단위 칸을 씁니다</p>
 </section>
 
 <section class="with-shot">
@@ -218,7 +216,6 @@
     <ul>
       <li>사람마다 쓴 문장 옆에 <b>AI가 이해한 가능 시간</b>을 한 줄로 보여 줍니다.</li>
       <li>틀렸으면 같은 이름으로 다시 쓰면 고쳐집니다 (데모 3단계).</li>
-      <li>실제 문장 해석 정확도: 오늘 참가자에게 받은 문장 <span class="todo">[TODO: N]</span>개 중 <span class="todo">[TODO: x]</span>개를 고칠 필요 없이 맞게 해석 (<span class="todo">[TODO]</span>%)</li>
     </ul>
   </div>
   <figure class="shot">
@@ -230,8 +227,7 @@
 <section>
   <h2>링크 하나가 다음 사용자를 데려옵니다</h2>
   <ul>
-    <li><b>첫 사용자:</b> <span class="todo">[TODO: 집단 이름과 인원. 예: ○○대 ○○학과 전공 팀플 수업 수강생 __명]</span></li>
-    <li><b>실행:</b> <span class="todo">[TODO: 누가, 어느 단톡방에]</span> <span class="todo">[TODO: 언제. 예: 2027년 3월 개강 둘째 주, 팀플 조 편성 직후]</span> 링크를 공유합니다.</li>
+    <li><b>첫 사용자:</b> 한 학기 동안 매주 모여야 하는 대학 팀플 조(3~6명). 조 편성 직후 조장이 단톡방에 링크 하나를 올립니다.</li>
     <li><b>확산 구조:</b> 모임을 만든 한 명이 링크를 단톡방에 올리면 팀원 3~6명이 가입 없이 들어와 한 문장씩 씁니다. 써 본 팀원이 다음 팀플이나 스터디에서 직접 모임을 만듭니다.</li>
     <li><b>유학생이 섞인 팀:</b> 화면 맨 위에서 한국어 · English · Tiếng Việt · 中文 을 고르면 문구와 요일 이름이 바뀝니다. 같은 모임을 팀원마다 다른 언어로 봐도 결과는 같습니다.<span class="src">국내 유학생 307,464명 중 베트남 31.5%, 중국 25.7% (교육부·한국교육개발원, 2026년 8월 발표)</span></li>
   </ul>
@@ -247,22 +243,12 @@
 </section>
 
 <section>
-  <h2>지금 안 되는 것</h2>
-  <ul class="quiet">
-    <li>시간표는 1시간 단위, 09~22시, 요일 기준 한 주입니다. “내일”, “12일” 같은 날짜 표현은 처리하지 않습니다.</li>
-    <li>모임 데이터는 서버 메모리에만 있어 서버를 다시 시작하면 사라집니다.</li>
-    <li>영어·베트남어·중국어 문장의 해석 정확도는 아직 재지 않았습니다.</li>
-    <li>로그인이 없어서 같은 이름으로 쓰면 누구나 그 사람의 입력을 덮어쓸 수 있습니다.</li>
-  </ul>
-</section>
-
-<section>
   <h2>한줄회의가 하는 일, 한 장으로</h2>
   <ul class="summary">
     <li><b>문제:</b> 팀플 스트레스 1위는 일정 조율입니다. 심한 스트레스를 느낀 학생 56명 중 39명이 꼽았습니다.<span class="src">국립경국대신문, 2025년 6월</span></li>
     <li><b>해결:</b> 문장 하나를 쓰면 모두 되는 시간이 나옵니다. AI는 해석만 하고, 범위 검사와 겹치는 시간 계산은 코드가 합니다.</li>
     <li><b>바로 써 보기:</b> 예시 모임 열기 → 한 줄 추가 → 같은 이름으로 고치기, 세 번이면 끝납니다. 가입과 설치가 없습니다.</li>
-    <li><b>효과:</b> 오늘 팀 밖 참가자 <span class="todo">[TODO: N]</span>명에게 재 보니 입력 시간이 <span class="todo">[TODO]</span>초에서 <span class="todo">[TODO]</span>초로 줄었습니다.</li>
+    <li><b>효과:</b> 같은 일정을 when2meet에서는 15분 칸 196개를 칠해야 하지만, 한줄회의는 문장 하나(27자)면 됩니다.</li>
     <li><b>시장:</b> 국내 대학생 307만 명(유학생 30만 명, 화면은 4개 언어), 세계 일정 조율 소프트웨어 시장은 연 14.7% 성장 전망입니다.</li>
   </ul>
 </section>
