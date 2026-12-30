@@ -9,6 +9,8 @@
   <img src="docs/shot-people.png" width="300" alt="입력한 사람 목록 화면. 서연, 준호, 하늘이 쓴 문장 아래에 각각 AI가 이해한 가능 시간이 한 줄씩 나온다.">
 </p>
 
+요약 영상(69초): https://youtu.be/M5NCC5k0N-Q
+
 ## 결과
 
 Render 무료 플랜에 올려 두었습니다(`render.yaml`). 주소는 https://hanjul-118i.onrender.com 이고, 발표자료는 https://gawbi.github.io/hanjul/ 에 있습니다.
